@@ -1,102 +1,18 @@
-const FEATURES = [
-  "age_at_ecg",
-  "sex",
-  "ventricular_rate",
-  "atrial_rate",
-  "pr_interval",
-  "qrs_duration",
-  "qt_corrected",
-];
-
-function sigmoid(x) {
-  return 1 / (1 + Math.exp(-x));
-}
-
-function getValue(id) {
-  const value = Number(document.getElementById(id).value);
-  if (Number.isNaN(value)) {
-    throw new Error(`Invalid value for ${id}`);
-  }
-  return value;
-}
-
-function predictProbability(input) {
-  if (!window.MODEL_PARAMS || window.MODEL_PARAMS.placeholder === true) {
-    throw new Error("Model parameters not loaded.");
-  }
-
-  const params = window.MODEL_PARAMS;
-  let linear = params.intercept;
-
-  FEATURES.forEach((feature, index) => {
-    const scaled = (input[feature] - params.mean[index]) / params.scale[index];
-    linear += params.coef[index] * scaled;
-  });
-
-  return sigmoid(linear);
-}
-
-function triageDecision(probability) {
-  if (probability >= 0.65) {
-    return {
-      triage: "Recommend echocardiography",
-      explanation:
-        "The predicted risk is high. In this prototype workflow, further echocardiographic assessment may be considered by a clinician.",
-    };
-  }
-
-  if (probability < 0.35) {
-    return {
-      triage: "Low priority for echo",
-      explanation:
-        "The predicted risk is low based on the input ECG-derived features. This does not exclude disease and should not replace clinical judgement.",
-    };
-  }
-
-  return {
-    triage: "Clinician review needed",
-    explanation:
-      "The model is uncertain. In this prototype workflow, the ECG and clinical context should be reviewed by a clinician instead of forcing a binary AI decision.",
-  };
-}
-
-function updateOutput(probability) {
-  const screening =
-    probability >= 0.40
-      ? "Screen positive at threshold 0.40"
-      : "Screen negative at threshold 0.40";
-
-  const triage = triageDecision(probability);
-
-  document.getElementById("risk-probability").textContent = probability.toFixed(3);
-  document.getElementById("screening-decision").textContent = screening;
-  document.getElementById("triage-output").textContent = triage.triage;
-  document.getElementById("explanation-text").textContent = triage.explanation;
-}
-
-document.getElementById("triage-form").addEventListener("submit", (event) => {
-  event.preventDefault();
-
-  const input = {
-    age_at_ecg: getValue("age_at_ecg"),
-    sex: getValue("sex"),
-    ventricular_rate: getValue("ventricular_rate"),
-    atrial_rate: getValue("atrial_rate"),
-    pr_interval: getValue("pr_interval"),
-    qrs_duration: getValue("qrs_duration"),
-    qt_corrected: getValue("qt_corrected"),
-  };
-
-  try {
-    const probability = predictProbability(input);
-    updateOutput(probability);
-    document.getElementById("model-warning").classList.add("hidden");
-  } catch (error) {
-    document.getElementById("risk-probability").textContent = "—";
-    document.getElementById("screening-decision").textContent = "Model unavailable";
-    document.getElementById("triage-output").textContent = "Upload model_params.js";
-    document.getElementById("explanation-text").textContent =
-      "Run the Colab export code to create model_params.js, then upload it to GitHub.";
-    document.getElementById("model-warning").classList.remove("hidden");
-  }
-});
+const FEATURES = ["age_at_ecg","sex","ventricular_rate","atrial_rate","pr_interval","qrs_duration","qt_corrected"];
+const FEATURE_LABELS = {age_at_ecg:"Age at ECG",sex:"Sex",ventricular_rate:"Ventricular rate",atrial_rate:"Atrial rate",pr_interval:"PR interval",qrs_duration:"QRS duration",qt_corrected:"Corrected QT interval / QTc"};
+const DEFAULT_RANGES = {age_at_ecg:[0,110],ventricular_rate:[30,220],atrial_rate:[30,250],pr_interval:[80,320],qrs_duration:[60,220],qt_corrected:[300,650]};
+function sigmoid(x){return 1/(1+Math.exp(-x));}
+function hideWarnings(){document.getElementById("input-warnings").classList.add("hidden");document.getElementById("model-warning").classList.add("hidden");}
+function showInputWarnings(title,items){const box=document.getElementById("input-warnings");const list=items.map(item=>`<li>${item}</li>`).join("");box.innerHTML=`<strong>${title}</strong><ul>${list}</ul>`;box.classList.remove("hidden");}
+function getRawValue(id){return document.getElementById(id).value.trim();}
+function getInputWithImputation(){if(!window.MODEL_PARAMS||window.MODEL_PARAMS.placeholder===true){throw new Error("Model parameters not loaded.");}
+ const params=window.MODEL_PARAMS;const medians=params.imputation_medians||{};const ranges=params.input_ranges||DEFAULT_RANGES;const input={};const warnings=[];const errors=[];let missingCount=0;input.sex=Number(document.getElementById("sex").value);
+ FEATURES.forEach(feature=>{if(feature==="sex")return;const raw=getRawValue(feature);if(raw===""){missingCount+=1;if(medians[feature]===undefined||medians[feature]===null){errors.push(`${FEATURE_LABELS[feature]} is missing and no training median is available.`);}else{input[feature]=Number(medians[feature]);warnings.push(`${FEATURE_LABELS[feature]} was missing and was imputed using the training-set median (${Number(medians[feature]).toFixed(2)}).`);}return;}
+  const value=Number(raw);if(Number.isNaN(value)){errors.push(`${FEATURE_LABELS[feature]} is not a valid number.`);return;}if(ranges[feature]){const [minValue,maxValue]=ranges[feature];if(value<minValue||value>maxValue){errors.push(`${FEATURE_LABELS[feature]} = ${value} is outside the expected range (${minValue}–${maxValue}).`);}}
+  input[feature]=value;});
+ if(missingCount>3){errors.push(`Too many missing numerical fields (${missingCount}). Please provide more ECG-derived features before prediction.`);}return {input,warnings,errors};}
+function predictProbability(input){const params=window.MODEL_PARAMS;let linear=params.intercept;FEATURES.forEach((feature,index)=>{const scaled=(input[feature]-params.mean[index])/params.scale[index];linear+=params.coef[index]*scaled;});return sigmoid(linear);}
+function triageDecision(probability){if(probability>=0.65){return{triage:"Recommend echocardiography",explanation:"The predicted risk is high. In this prototype workflow, further echocardiographic assessment may be considered by a clinician."};}if(probability<0.35){return{triage:"Low priority for echo",explanation:"The predicted risk is low based on the input ECG-derived features. This does not exclude disease and should not replace clinical judgement."};}return{triage:"Clinician review needed",explanation:"The model is uncertain. In this prototype workflow, the ECG and clinical context should be reviewed by a clinician instead of forcing a binary AI decision."};}
+function updateOutput(probability){const threshold=window.MODEL_PARAMS.screening_threshold??0.40;const screening=probability>=threshold?`Screen positive at threshold ${threshold.toFixed(2)}`:`Screen negative at threshold ${threshold.toFixed(2)}`;const triage=triageDecision(probability);document.getElementById("risk-probability").textContent=probability.toFixed(3);document.getElementById("screening-decision").textContent=screening;document.getElementById("triage-output").textContent=triage.triage;document.getElementById("explanation-text").textContent=triage.explanation;}
+function resetOutput(title,triage,explanation){document.getElementById("risk-probability").textContent="—";document.getElementById("screening-decision").textContent=title;document.getElementById("triage-output").textContent=triage;document.getElementById("explanation-text").textContent=explanation;}
+document.getElementById("triage-form").addEventListener("submit",event=>{event.preventDefault();hideWarnings();try{const {input,warnings,errors}=getInputWithImputation();if(errors.length>0){resetOutput("Prediction blocked","Invalid or insufficient input","The model did not run because one or more inputs need correction.");showInputWarnings("Please check the input values",errors);return;}const probability=predictProbability(input);updateOutput(probability);if(warnings.length>0){showInputWarnings("Missing value imputation applied",warnings);}}catch(error){resetOutput("Model unavailable","Upload updated model_params.js","Run the Colab export code to create model_params.js, then upload it to GitHub.");const modelWarning=document.getElementById("model-warning");modelWarning.textContent=error.message;modelWarning.classList.remove("hidden");}});

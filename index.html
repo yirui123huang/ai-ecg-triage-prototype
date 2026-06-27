@@ -11,112 +11,53 @@
   <main class="page">
     <section class="hero">
       <div>
-        <p class="tag">Educational AI-ECG Demo</p>
+        <p class="tag">Safety-aware educational AI-ECG demo</p>
         <h1>AI-ECG Triage Prototype for Possible Structural Heart Disease</h1>
-        <p class="subtitle">
-          Enter ECG-derived tabular features to estimate whether further echocardiographic assessment may be needed.
-        </p>
+        <p class="subtitle">Enter ECG-derived tabular features to estimate whether further echocardiographic assessment may be needed.</p>
       </div>
       <div class="safety-card">
         <strong>Safety note</strong>
-        <p>
-          This is an educational research prototype only. It must not be used for real clinical diagnosis,
-          treatment decisions, or patient triage.
-        </p>
+        <p>This is an educational research prototype only. It must not be used for real clinical diagnosis, treatment decisions, or patient triage.</p>
       </div>
     </section>
 
     <section class="grid">
       <form id="triage-form" class="card">
         <h2>Input ECG-derived features</h2>
+        <p class="helper">Blank numerical fields will be imputed using training-set medians. Physiologically unrealistic values will be rejected.</p>
 
-        <label>
-          Age at ECG
-          <input id="age_at_ecg" type="number" value="65" step="1" required />
-        </label>
-
-        <label>
-          Sex
-          <select id="sex">
-            <option value="0">female</option>
-            <option value="1" selected>male</option>
-          </select>
-        </label>
-
-        <label>
-          Ventricular rate
-          <input id="ventricular_rate" type="number" value="90" step="1" required />
-        </label>
-
-        <label>
-          Atrial rate
-          <input id="atrial_rate" type="number" value="90" step="1" required />
-        </label>
-
-        <label>
-          PR interval
-          <input id="pr_interval" type="number" value="160" step="1" required />
-        </label>
-
-        <label>
-          QRS duration
-          <input id="qrs_duration" type="number" value="100" step="1" required />
-        </label>
-
-        <label>
-          Corrected QT interval / QTc
-          <input id="qt_corrected" type="number" value="450" step="1" required />
-        </label>
-
+        <label>Age at ECG <input id="age_at_ecg" type="number" value="65" step="1" placeholder="e.g. 65" /></label>
+        <label>Sex <select id="sex"><option value="0">female</option><option value="1" selected>male</option></select></label>
+        <label>Ventricular rate <input id="ventricular_rate" type="number" value="90" step="1" placeholder="e.g. 90" /></label>
+        <label>Atrial rate <input id="atrial_rate" type="number" value="90" step="1" placeholder="e.g. 90" /></label>
+        <label>PR interval <input id="pr_interval" type="number" value="160" step="1" placeholder="e.g. 160" /></label>
+        <label>QRS duration <input id="qrs_duration" type="number" value="100" step="1" placeholder="e.g. 100" /></label>
+        <label>Corrected QT interval / QTc <input id="qt_corrected" type="number" value="450" step="1" placeholder="e.g. 450" /></label>
         <button type="submit">Run AI-ECG triage</button>
       </form>
 
       <section class="card result-card">
         <h2>Model output</h2>
-
-        <div class="risk-box">
-          <span>Predicted moderate+ SHD risk probability</span>
-          <strong id="risk-probability">—</strong>
-        </div>
-
-        <div class="result-line">
-          <span>Screening decision</span>
-          <strong id="screening-decision">—</strong>
-        </div>
-
-        <div class="result-line">
-          <span>Three-level triage output</span>
-          <strong id="triage-output">—</strong>
-        </div>
-
-        <div class="explanation">
-          <h3>Explanation</h3>
-          <p id="explanation-text">
-            Enter values and click the button to generate a triage output.
-          </p>
-        </div>
-
-        <div id="model-warning" class="warning hidden">
-          Model parameters are not loaded. Replace <code>model_params.js</code> with the file exported from Colab.
-        </div>
+        <div class="risk-box"><span>Predicted moderate+ SHD risk probability</span><strong id="risk-probability">—</strong></div>
+        <div class="result-line"><span>Screening decision</span><strong id="screening-decision">—</strong></div>
+        <div class="result-line"><span>Three-level triage output</span><strong id="triage-output">—</strong></div>
+        <div class="explanation"><h3>Explanation</h3><p id="explanation-text">Enter values and click the button to generate a triage output.</p></div>
+        <div id="input-warnings" class="warning hidden"></div>
+        <div id="model-warning" class="warning hidden">Model parameters are not loaded. Replace <code>model_params.js</code> with the file exported from Colab.</div>
       </section>
     </section>
 
     <section class="card info">
-      <h2>How the prototype works</h2>
-      <p>
-        This static GitHub Pages version uses the logistic regression model coefficients exported from Colab.
-        It applies the same scaling and logistic regression equation in JavaScript, so it does not need a Python server.
-      </p>
+      <h2>Safety-aware upgrades added in Version 2</h2>
       <ul>
-        <li>Screening threshold: 0.40</li>
-        <li>Low priority for echo: probability below 0.35</li>
-        <li>Clinician review needed: probability from 0.35 to below 0.65</li>
-        <li>Recommend echocardiography: probability 0.65 or above</li>
+        <li>Median imputation for missing numerical ECG-derived features.</li>
+        <li>Input range validation to block physiologically unrealistic values.</li>
+        <li>Imputation warning if one or more values are automatically filled.</li>
+        <li>Refusal to predict if too many numerical fields are missing.</li>
+        <li>Threshold stored inside <code>model_params.js</code> for consistency between Colab and website.</li>
       </ul>
     </section>
   </main>
-
   <script src="script.js"></script>
 </body>
 </html>
